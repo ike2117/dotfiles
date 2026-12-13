@@ -99,11 +99,34 @@ alias la='ls -lAh'
 alias ll='ls -lh'
 alias ls='ls --color=tty'
 alias lsa='ls -lah'
-alias update="sudo apt update -y && sudo apt upgrade -y"
-
 # Add flags to existing aliases.
 alias ls="${aliases[ls]:-ls} -A"
 
 # Set shell options: http://zsh.sourceforge.net/Doc/Release/Options.html.
 setopt glob_dots     # no special treatment for file names with a leading dot
 setopt no_auto_menu  # require an extra TAB press to open the completion menu
+
+update() {
+    if command -v apt &> /dev/null; then
+        sudo apt update && sudo apt upgrade -y && sudo apt autoremove -y
+    elif command -v dnf &> /dev/null; then
+        sudo dnf upgrade --refresh -y && sudo dnf autoremove -y
+    elif command -v paru &> /dev/null; then
+        paru -Syu
+    elif command -v yay &> /dev/null; then
+        yay -Syu
+    elif command -v pacman &> /dev/null; then
+        sudo pacman -Syu
+    elif command -v apk &> /dev/null; then
+        if command -v doas &> /dev/null; then
+            doas apk update && doas apk upgrade
+        elif command -v sudo &> /dev/null; then
+            sudo apk update && sudo apk upgrade
+        else
+            apk update && apk upgrade
+        fi
+    else
+        echo "No supported package manager found."
+        return 1
+    fi
+}
